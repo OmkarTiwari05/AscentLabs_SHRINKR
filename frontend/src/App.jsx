@@ -15,7 +15,7 @@ function App() {
   // Fetch all URLs
   const fetchUrls = async () => {
     try {
-      const response = await fetch("http://localhost:5000/api/urls");
+      const response = await fetch("https://ascentlabs-shrinkr.onrender.com/api/urls");
       const result = await response.json();
 
       if (!response.ok) {
@@ -49,7 +49,7 @@ function App() {
     setCopied("");
 
     try {
-      const response = await fetch("http://localhost:5000/api/urls", {
+      const response = await fetch("https://ascentlabs-shrinkr.onrender.com/api/urls", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -284,7 +284,7 @@ function App() {
             <div className="links-list">
               {urls.map((url) => {
                 const shortLink =
-                  `http://localhost:5000/${url.shortCode}`;
+                  `https://ascentlabs-shrinkr.onrender.com/${url.shortCode}`;
 
                 return (
                   <div className="link-item" key={url._id}>
