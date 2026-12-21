@@ -2,6 +2,9 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 
+const API_URL = "https://ascentlabs-shrinkr.onrender.com/api/urls";
+const BACKEND_URL = "https://ascentlabs-shrinkr.onrender.com";
+
 function App() {
   const [originalUrl, setOriginalUrl] = useState("");
   const [customCode, setCustomCode] = useState("");
@@ -14,17 +17,24 @@ function App() {
 
   // Fetch all URLs
   const fetchUrls = async () => {
+    setFetching(true);
+
     try {
-      const response = await fetch("https://ascentlabs-shrinkr.onrender.com/api/urls");
+      const response = await fetch(API_URL);
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.message || "Unable to fetch URLs");
+        throw new Error(
+          result.message || "Unable to fetch URLs"
+        );
       }
 
       setUrls(result.data);
+      setError("");
     } catch (err) {
-      setError(err.message || "Unable to load dashboard");
+      setError(
+        err.message || "Unable to load dashboard"
+      );
     } finally {
       setFetching(false);
     }
@@ -49,13 +59,13 @@ function App() {
     setCopied("");
 
     try {
-      const response = await fetch("https://ascentlabs-shrinkr.onrender.com/api/urls", {
+      const response = await fetch(API_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          originalUrl,
+          originalUrl: originalUrl.trim(),
           customCode: customCode.trim(),
         }),
       });
@@ -63,16 +73,24 @@ function App() {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.message || "Something went wrong");
+        throw new Error(
+          result.message || "Something went wrong"
+        );
       }
 
-      setShortUrl(result.data.shortUrl);
+      // Build HTTPS short URL
+      const newShortUrl =
+        `${BACKEND_URL}/${result.data.shortCode}`;
+
+      setShortUrl(newShortUrl);
       setOriginalUrl("");
       setCustomCode("");
 
       await fetchUrls();
     } catch (err) {
-      setError(err.message || "Unable to connect to server.");
+      setError(
+        err.message || "Unable to connect to server."
+      );
     } finally {
       setLoading(false);
     }
@@ -82,23 +100,30 @@ function App() {
   const copyUrl = async (url, code) => {
     try {
       await navigator.clipboard.writeText(url);
+
       setCopied(code);
 
       setTimeout(() => {
-        setCopied((current) => current === code ? "" : current);
+        setCopied((current) =>
+          current === code ? "" : current
+        );
       }, 2000);
     } catch {
-      setError("Unable to copy link. Please copy it manually.");
+      setError(
+        "Unable to copy link. Please copy it manually."
+      );
     }
   };
 
+  // Calculate total clicks
   const totalClicks = urls.reduce(
-    (total, url) => total + url.clicks,
+    (total, url) => total + (url.clicks || 0),
     0
   );
 
   return (
     <div className="app">
+      {/* NAVBAR */}
       <nav className="navbar">
         <div className="logo">
           <span className="logo-icon">S</span>
@@ -121,9 +146,12 @@ function App() {
         </button>
       </nav>
 
+      {/* HERO SECTION */}
       <main className="hero" id="home">
         <div className="hero-content">
-          <div className="tag">✦ SIMPLE. FAST. SMART.</div>
+          <div className="tag">
+            ✦ SIMPLE. FAST. SMART.
+          </div>
 
           <h1>
             Shorten links.
@@ -137,7 +165,11 @@ function App() {
             with SHRINKR.
           </p>
 
-          <form className="url-box" onSubmit={handleShorten}>
+          {/* URL FORM */}
+          <form
+            className="url-box"
+            onSubmit={handleShorten}
+          >
             <span className="link-icon">↗</span>
 
             <input
@@ -145,15 +177,21 @@ function App() {
               type="url"
               placeholder="Paste your long URL here..."
               value={originalUrl}
-              onChange={(e) => setOriginalUrl(e.target.value)}
+              onChange={(e) =>
+                setOriginalUrl(e.target.value)
+              }
               disabled={loading}
+              required
             />
 
             <button type="submit" disabled={loading}>
-              {loading ? "Creating..." : "Shorten URL ↗"}
+              {loading
+                ? "Creating..."
+                : "Shorten URL ↗"}
             </button>
           </form>
 
+          {/* CUSTOM CODE */}
           <div className="custom-code-box">
             <label htmlFor="custom-code">
               Custom short code <span>(optional)</span>
@@ -167,31 +205,48 @@ function App() {
                 type="text"
                 placeholder="e.g. omkar"
                 value={customCode}
-                onChange={(e) => setCustomCode(e.target.value)}
+                onChange={(e) =>
+                  setCustomCode(e.target.value)
+                }
                 maxLength={20}
                 disabled={loading}
               />
             </div>
 
-            <p>3-20 characters. Letters, numbers and hyphens only.</p>
+            <p>
+              3-20 characters. Letters, numbers and
+              hyphens only.
+            </p>
           </div>
 
-          {error && <p className="url-error">{error}</p>}
+          {/* ERROR MESSAGE */}
+          {error && (
+            <p className="url-error">{error}</p>
+          )}
 
+          {/* SHORT URL RESULT */}
           {shortUrl && (
             <div className="result-box">
               <span>Your shortened URL</span>
 
               <div className="result-link">
-                <a href={shortUrl} target="_blank" rel="noreferrer">
+                <a
+                  href={shortUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   {shortUrl}
                 </a>
 
                 <button
                   type="button"
-                  onClick={() => copyUrl(shortUrl, "new")}
+                  onClick={() =>
+                    copyUrl(shortUrl, "new")
+                  }
                 >
-                  {copied === "new" ? "✓ Copied!" : "Copy"}
+                  {copied === "new"
+                    ? "✓ Copied!"
+                    : "Copy"}
                 </button>
               </div>
             </div>
@@ -202,6 +257,7 @@ function App() {
           </p>
         </div>
 
+        {/* PREVIEW CARD */}
         <div className="preview-card">
           <div className="preview-top">
             <span>LINK ANALYTICS</span>
@@ -243,19 +299,33 @@ function App() {
       </main>
 
       {/* LINK DASHBOARD */}
-      <section className="dashboard-section" id="dashboard">
+      <section
+        className="dashboard-section"
+        id="dashboard"
+      >
         <div className="dashboard-heading">
           <div>
-            <span className="dashboard-tag">YOUR WORKSPACE</span>
+            <span className="dashboard-tag">
+              YOUR WORKSPACE
+            </span>
+
             <h2>Link Dashboard</h2>
-            <p>Manage and track all your shortened links.</p>
+
+            <p>
+              Manage and track all your shortened links.
+            </p>
           </div>
 
-          <button className="refresh-button" onClick={fetchUrls}>
+          <button
+            className="refresh-button"
+            onClick={fetchUrls}
+            disabled={fetching}
+          >
             ↻ Refresh
           </button>
         </div>
 
+        {/* DASHBOARD STATS */}
         <div className="dashboard-stats">
           <div className="dashboard-stat">
             <span>Total Links</span>
@@ -268,6 +338,7 @@ function App() {
           </div>
         </div>
 
+        {/* ALL LINKS */}
         <div className="links-container">
           <div className="links-header">
             <h3>All Links</h3>
@@ -275,19 +346,25 @@ function App() {
           </div>
 
           {fetching ? (
-            <p className="empty-state">Loading your links...</p>
+            <p className="empty-state">
+              Loading your links...
+            </p>
           ) : urls.length === 0 ? (
             <p className="empty-state">
-              No links created yet. Shorten your first URL above!
+              No links created yet. Shorten your first
+              URL above!
             </p>
           ) : (
             <div className="links-list">
               {urls.map((url) => {
                 const shortLink =
-                  `https://ascentlabs-shrinkr.onrender.com/${url.shortCode}`;
+                  `${BACKEND_URL}/${url.shortCode}`;
 
                 return (
-                  <div className="link-item" key={url._id}>
+                  <div
+                    className="link-item"
+                    key={url._id}
+                  >
                     <div className="link-details">
                       <a
                         className="short-link"
@@ -311,7 +388,10 @@ function App() {
                       <button
                         className="copy-dashboard-button"
                         onClick={() =>
-                          copyUrl(shortLink, url.shortCode)
+                          copyUrl(
+                            shortLink,
+                            url.shortCode
+                          )
                         }
                       >
                         {copied === url.shortCode
@@ -327,33 +407,46 @@ function App() {
         </div>
       </section>
 
+      {/* FEATURES */}
       <section className="features" id="about">
         <div className="section-heading">
           <span>WHY SHRINKR?</span>
-          <h2>Everything you need. Nothing you don't.</h2>
+          <h2>
+            Everything you need. Nothing you don't.
+          </h2>
         </div>
 
         <div className="feature-grid">
           <div className="feature-card">
             <div className="feature-icon">↗</div>
             <h3>Quick Shortening</h3>
-            <p>Turn long and complicated URLs into short, clean links.</p>
+            <p>
+              Turn long and complicated URLs into
+              short, clean links.
+            </p>
           </div>
 
           <div className="feature-card">
             <div className="feature-icon">◉</div>
             <h3>Click Analytics</h3>
-            <p>Keep track of how many times your links are visited.</p>
+            <p>
+              Keep track of how many times your links
+              are visited.
+            </p>
           </div>
 
           <div className="feature-card">
             <div className="feature-icon">⚡</div>
             <h3>Fast Redirects</h3>
-            <p>Get people to their destination with a simple click.</p>
+            <p>
+              Get people to their destination with a
+              simple click.
+            </p>
           </div>
         </div>
       </section>
 
+      {/* FOOTER */}
       <footer>
         <div className="logo">
           <span className="logo-icon">S</span>
